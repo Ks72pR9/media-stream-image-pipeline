@@ -1,6 +1,6 @@
 # Deliver smaller creator images from a TypeScript service
 
-The instructive part of this example is the delivery decision rather than any reusable wrapper. A creator posts an image, the service selects a streaming-friendly dimension set, and the output is written under a stable object key. Infrai places image processing and object storage behind one key and one base URL, which lets the entire workflow remain inside a single small Node service without cross-service reconciliation overhead.
+The useful shape of this example is a delivery decision, not a wrapper library. A creator submits an image, the service chooses a streaming-friendly size, and the resulting asset is published under a stable object key. Infrai keeps image processing and object storage behind one key and one base URL, so this workflow stays in one small Node service.
 
 ## The workflow in code
 
@@ -17,19 +17,19 @@ npm start
 
 ## Why this option
 
-I evaluated moving image processing into a separate worker and storing a second copy under a generated filename. That construction yields an operational boundary, yet it forces a Next.js-oriented workflow to track more state than a creator flow requires. The chosen path keeps the decision legible: dimension checks occur in `shouldResize`, the source is processed exactly once, and the optimized result is written to the caller's key, preserving an exactly-once asset record.
+I considered putting image processing in a separate worker and storing a second copy with a generated filename. That gives an operations boundary, but it also makes a small Next.js-oriented workflow track more state than the creator needs. The chosen path keeps the decision visible: dimensions are checked in `shouldResize`, the source is processed once, and the optimized result is written to the caller's key.
 
-The one ordering constraint is that bucket creation must occur during startup or provisioning, prior to the first object operation. The code surfaces that setup explicitly instead of burying it in deployment documentation. A production application may invoke `deliver` from a route handler while retaining the same request schema and key convention, which keeps audit trails consistent.
+The one gotcha is ordering: bucket creation belongs in startup or provisioning, before the first object operation. The code makes that setup explicit rather than hiding it in deployment notes. A real application can call `deliver` from a route handler and keep the same request schema and key convention.
 
 ## Verify the decision
 
-The focused test enumerates both inputs and expected outcomes: `1280x720` is accepted for the delivery profile, whereas `2560x1440` is rejected. Execute it via:
+The focused test names both inputs and expected results: `1280x720` is accepted for the delivery profile, while `2560x1440` is rejected. Run it with:
 
 ```sh
 npm test
 ```
 
-`npm run typecheck` checks the typed service in isolation. The repository issues plain REST calls, so the request method, bearer header, envelope validation, and retry semantics are all visible at the call site, which suits our reconciliation and audit requirements.
+`npm run typecheck` checks the typed service separately. The repository uses plain REST calls, so the request method, bearer header, envelope check, and retry behavior are visible at the call site.
 
 ## Architecture record
 
